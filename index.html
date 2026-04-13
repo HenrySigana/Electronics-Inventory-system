@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ElectroStock — Electronics Inventory</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #080c14;
+  --surface: #0d1420;
+  --card: #111a2a;
+  --border: #1e3050;
+  --accent: #00d4ff;
+  --accent2: #ff6b2b;
+  --accent3: #39ff14;
+  --text: #e0eaf8;
+  --muted: #5a7a9a;
+  --danger: #ff3a5c;
+  --warning: #ffb700;
+  --success: #39ff14;
+  --font-mono: 'Share Tech Mono', monospace;
+  --font-main: 'Exo 2', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-main);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 80% 10%, rgba(0,212,255,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 30% at 10% 80%, rgba(255,107,43,0.04) 0%, transparent 50%),
+    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(30,48,80,0.3) 40px),
+    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(30,48,80,0.15) 40px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── HEADER ─── */
+header {
+  position: sticky; top: 0; z-index: 100;
+  background: rgba(8,12,20,0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  display: flex; align-items: center; justify-content: space-between;
+  height: 64px;
+}
+
+.logo {
+  font-family: var(--font-mono);
+  font-size: 1.3rem;
+  color: var(--accent);
+  display: flex; align-items: center; gap: 10px;
+  letter-spacing: 2px;
+}
+.logo span { color: var(--accent2); }
+.logo-icon { font-size: 1.5rem; }
+
+.header-actions { display: flex; gap: 10px; align-items: center; }
+
+/* ─── NAV TABS ─── */
+.nav-tabs {
+  display: flex; gap: 4px;
+  background: var(--surface);
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.tab-btn {
+  padding: 8px 18px;
+  border: none; cursor: pointer;
+  border-radius: 7px;
+  font-family: var(--font-main);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  color: var(--muted);
+  background: transparent;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+.tab-btn.active {
+  color: var(--bg);
+  background: var(--accent);
+  box-shadow: 0 0 16px rgba(0,212,255,0.4);
+}
+
+/* ─── MAIN LAYOUT ─── */
+main {
+  position: relative; z-index: 1;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 24px 20px;
+}
+
+.section { display: none; }
+.section.active { display: block; }
+
+/* ─── STATS GRID ─── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,0,0,0.4); }
+.stat-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 2px;
+}
+.stat-card.blue::before { background: var(--accent); }
+.stat-card.orange::before { background: var(--accent2); }
+.stat-card.green::before { background: var(--success); }
+.stat-card.red::before { background: var(--danger); }
+.stat-card.yellow::before { background: var(--warning); }
+
+.stat-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.stat-value {
+  font-family: var(--font-mono);
+  font-size: 1.9rem;
+  color: var(--text);
+  line-height: 1;
+}
+.stat-value.accent { color: var(--accent); }
+.stat-value.orange { color: var(--accent2); }
+.stat-value.green { color: var(--success); }
+.stat-value.red { color: var(--danger); }
+.stat-value.yellow { color: var(--warning); }
+.stat-sub {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.stat-icon {
+  position: absolute; right: 16px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 2.2rem;
+  opacity: 0.12;
+}
+
+/* ─── SECTION HEADER ─── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.section-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.5px;
+}
+.section-title small {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: 8px;
+}
+
+/* ─── TOOLBAR ─── */
+.toolbar {
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+}
+
+.search-box {
+  position: relative;
+}
+.search-box input {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--font-main);
+  font-size: 0.85rem;
+  padding: 8px 14px 8px 36px;
+  outline: none;
+  width: 220px;
+  transition: border-color 0.2s;
+}
+.search-box input:focus { border-color: var(--accent); }
+.search-box .si {
+  position: absolute; left: 11px; top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted); font-size: 1rem;
+}
+
+select {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--font-main);
+  font-size: 0.83rem;
+  padding: 8px 12px;
+  outline: none;
+  cursor: pointer;
+}
+select:focus { border-color: var(--accent); }
+
+/* ─── BUTTONS ─── */
+.btn {
+  padding: 9px 18px;
+  border: none; border-radius: 8px; cursor: pointer;
+  font-family: var(--font-main);
+  font-size: 0.83rem;
+  font-weight: 600;
+  display: inline-flex; align-items: center; gap: 6px;
+  transition: all 0.2s;
+  letter-spacing: 0.3px;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--bg);
+  box-shadow: 0 0 16px rgba(0,212,255,0.25);
+}
+.btn-primary:hover { box-shadow: 0 0 24px rgba(0,212,255,0.5); transform: translateY(-1px); }
+.btn-orange {
+  background: var(--accent2);
+  color: #fff;
+  box-shadow: 0 0 16px rgba(255,107,43,0.25);
+}
+.btn-orange:hover { box-shadow: 0 0 24px rgba(255,107,43,0.5); transform: translateY(-1px); }
+.btn-ghost {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-danger {
+  background: rgba(255,58,92,0.1);
+  border: 1px solid rgba(255,58,92,0.3);
+  color: var(--danger);
+}
+.btn-danger:hover { background: rgba(255,58,92,0.2); }
+.btn-sm { padding: 5px 12px; font-size: 0.77rem; }
+
+/* ─── TABLE ─── */
+.table-wrap {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+thead { background: rgba(30,48,80,0.5); }
+th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+}
+th:hover { color: var(--accent); }
+
+td {
+  padding: 13px 16px;
+  border-top: 1px solid rgba(30,48,80,0.5);
+  vertical-align: middle;
+}
+tr:hover td { background: rgba(0,212,255,0.03); }
+
+.mono { font-family: var(--font-mono); }
+.sku { color: var(--accent); font-family: var(--font-mono); font-size: 0.78rem; }
+
+/* BADGES */
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 3px 9px; border-radius: 20px;
+  font-size: 0.7rem; font-weight: 700; letter-spacing: 0.5px;
+}
+.badge-green { background: rgba(57,255,20,0.12); color: var(--success); border: 1px solid rgba(57,255,20,0.25); }
+.badge-red { background: rgba(255,58,92,0.12); color: var(--danger); border: 1px solid rgba(255,58,92,0.25); }
+.badge-yellow { background: rgba(255,183,0,0.12); color: var(--warning); border: 1px solid rgba(255,183,0,0.25); }
+.badge-blue { background: rgba(0,212,255,0.12); color: var(--accent); border: 1px solid rgba(0,212,255,0.25); }
+.badge-orange { background: rgba(255,107,43,0.12); color: var(--accent2); border: 1px solid rgba(255,107,43,0.25); }
+
+/* ─── MODAL ─── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 1000;
+  background: rgba(8,12,20,0.85);
+  backdrop-filter: blur(6px);
+  align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+
+.modal {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  width: 100%; max-width: 560px;
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 28px;
+  box-shadow: 0 24px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(0,212,255,0.08);
+  animation: modalIn 0.22s ease;
+  margin: 20px;
+}
+@keyframes modalIn { from { opacity:0; transform:translateY(20px) scale(0.97); } to { opacity:1; transform:none; } }
+
+.modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 24px;
+}
+.modal-title {
+  font-size: 1.1rem; font-weight: 700; color: var(--text);
+  display: flex; align-items: center; gap: 10px;
+}
+.modal-close {
+  background: none; border: none; color: var(--muted);
+  font-size: 1.4rem; cursor: pointer; line-height: 1;
+}
+.modal-close:hover { color: var(--text); }
+
+/* ─── FORM ─── */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-group label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.form-group input,
+.form-group select,
+.form-group textarea {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: var(--font-main);
+  font-size: 0.88rem;
+  padding: 10px 14px;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+.form-group textarea { resize: vertical; min-height: 70px; }
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus { border-color: var(--accent); }
+
+.form-actions {
+  display: flex; gap: 10px; justify-content: flex-end;
+  margin-top: 24px; padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+/* ─── ALERT ─── */
+.alert {
+  position: fixed; bottom: 24px; right: 24px; z-index: 2000;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 20px;
+  display: flex; align-items: center; gap: 12px;
+  font-size: 0.85rem;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  max-width: 340px;
+  animation: slideIn 0.25s ease;
+  border-left: 3px solid var(--accent);
+}
+@keyframes slideIn { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:none; } }
+
+/* ─── LOW STOCK ALERT ROW ─── */
+.low-stock { background: rgba(255,183,0,0.04); }
+.out-stock { background: rgba(255,58,92,0.04); }
+
+/* ─── CHARTS MINI ─── */
+.mini-bar-wrap { display: flex; align-items: flex-end; gap: 4px; height: 50px; }
+.mini-bar {
+  flex: 1; background: var(--accent);
+  border-radius: 3px 3px 0 0;
+  opacity: 0.7;
+  transition: opacity 0.2s;
+  min-width: 8px;
+}
+.mini-bar:hover { opacity: 1; }
+
+/* ─── CATEGORIES GRID ─── */
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 14px;
+  margin-bottom: 28px;
+}
+.cat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 16px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.cat-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.cat-card.selected { border-color: var(--accent); background: rgba(0,212,255,0.06); }
+.cat-icon { font-size: 2rem; margin-bottom: 8px; }
+.cat-name { font-size: 0.8rem; font-weight: 600; color: var(--text); }
+.cat-count { font-family: var(--font-mono); font-size: 0.75rem; color: var(--muted); }
+
+/* ─── EMPTY STATE ─── */
+.empty-state {
+  text-align: center; padding: 60px 20px;
+  color: var(--muted);
+}
+.empty-state .ei { font-size: 3rem; margin-bottom: 16px; opacity: 0.4; }
+.empty-state p { font-size: 0.9rem; }
+
+/* ─── TRANSACTIONS TABLE ─── */
+.amount-in { color: var(--success); font-family: var(--font-mono); }
+.amount-out { color: var(--danger); font-family: var(--font-mono); }
+
+/* ─── REPORT CARDS ─── */
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 20px;
+  margin-bottom: 28px;
+}
+.report-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 22px;
+}
+.report-card-title {
+  font-size: 0.75rem; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 16px;
+}
+
+/* ─── PROGRESS BAR ─── */
+.progress-wrap { margin: 10px 0; }
+.progress-label {
+  display: flex; justify-content: space-between;
+  font-size: 0.78rem; color: var(--muted); margin-bottom: 5px;
+}
+.progress-bar { background: var(--border); border-radius: 4px; height: 6px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 4px; transition: width 0.5s ease; }
+
+/* ─── SUPPLIER CARDS ─── */
+.supplier-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+.supplier-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 20px;
+  transition: all 0.2s;
+}
+.supplier-card:hover { border-color: var(--accent); }
+.supplier-name { font-weight: 700; font-size: 1rem; margin-bottom: 4px; }
+.supplier-info { font-size: 0.8rem; color: var(--muted); line-height: 1.6; }
+
+/* SCROLLBAR */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+@media (max-width: 768px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .nav-tabs { gap: 2px; }
+  .tab-btn { padding: 7px 12px; font-size: 0.76rem; }
+  header { padding: 0 14px; }
+  .section-header { flex-direction: column; align-items: flex-start; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-icon">⚡</span>
+    ELECTRO<span>STOCK</span>
+  </div>
+  <nav class="nav-tabs">
+    <button class="tab-btn active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+    <button class="tab-btn" onclick="switchTab('inventory')">📦 Inventory</button>
+    <button class="tab-btn" onclick="switchTab('transactions')">🔄 Transactions</button>
+    <button class="tab-btn" onclick="switchTab('suppliers')">🏭 Suppliers</button>
+    <button class="tab-btn" onclick="switchTab('reports')">📈 Reports</button>
+  </nav>
+  <div class="header-actions">
+    <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Add Item</button>
+  </div>
+</header>
+
+<main>
+  <!-- ─── DASHBOARD ─── -->
+  <section id="dashboard" class="section active">
+    <div class="stats-grid">
+      <div class="stat-card blue">
+        <div class="stat-label">Total Items</div>
+        <div class="stat-value accent" id="s-total">0</div>
+        <div class="stat-sub">SKUs in stock</div>
+        <div class="stat-icon">📦</div>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-label">Stock Value</div>
+        <div class="stat-value green" id="s-value">KSh 0</div>
+        <div class="stat-sub">Total inventory worth</div>
+        <div class="stat-icon">💰</div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-label">Low Stock</div>
+        <div class="stat-value yellow" id="s-low">0</div>
+        <div class="stat-sub">Items below reorder point</div>
+        <div class="stat-icon">⚠️</div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-label">Out of Stock</div>
+        <div class="stat-value red" id="s-out">0</div>
+        <div class="stat-sub">Items with 0 units</div>
+        <div class="stat-icon">🚫</div>
+      </div>
+      <div class="stat-card yellow">
+        <div class="stat-label">Categories</div>
+        <div class="stat-value" id="s-cats">0</div>
+        <div class="stat-sub">Product categories</div>
+        <div class="stat-icon">🗂️</div>
+      </div>
+    </div>
+
+    <div class="report-grid">
+      <div class="report-card">
+        <div class="report-card-title">⚠️ Low Stock Alerts</div>
+        <div id="low-stock-list"><div class="empty-state"><div class="ei">✅</div><p>All items well stocked</p></div></div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-title">🏷️ Stock by Category</div>
+        <div id="cat-breakdown"></div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-title">🔄 Recent Transactions</div>
+        <div id="recent-txns"><div class="empty-state"><div class="ei">📋</div><p>No transactions yet</p></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── INVENTORY ─── -->
+  <section id="inventory" class="section">
+    <div class="section-header">
+      <div class="section-title">Inventory <small id="inv-count">0 items</small></div>
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="si">🔍</span>
+          <input type="text" id="inv-search" placeholder="Search items…" oninput="renderInventory()">
+        </div>
+        <select id="inv-cat-filter" onchange="renderInventory()">
+          <option value="">All Categories</option>
+        </select>
+        <select id="inv-status-filter" onchange="renderInventory()">
+          <option value="">All Status</option>
+          <option value="in">In Stock</option>
+          <option value="low">Low Stock</option>
+          <option value="out">Out of Stock</option>
+        </select>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Add Item</button>
+        <button class="btn btn-ghost" onclick="exportCSV()">⬇ Export</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortTable('sku')">SKU ↕</th>
+            <th onclick="sortTable('name')">Product Name ↕</th>
+            <th onclick="sortTable('category')">Category ↕</th>
+            <th onclick="sortTable('brand')">Brand ↕</th>
+            <th onclick="sortTable('qty')">Qty ↕</th>
+            <th onclick="sortTable('reorder')">Reorder ↕</th>
+            <th onclick="sortTable('cost')">Cost ↕</th>
+            <th onclick="sortTable('price')">Price ↕</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="inv-table-body">
+          <tr><td colspan="10"><div class="empty-state"><div class="ei">📦</div><p>No items yet. Add your first product!</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ─── TRANSACTIONS ─── -->
+  <section id="transactions" class="section">
+    <div class="section-header">
+      <div class="section-title">Transactions <small id="txn-count">0 records</small></div>
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="si">🔍</span>
+          <input type="text" id="txn-search" placeholder="Search transactions…" oninput="renderTransactions()">
+        </div>
+        <select id="txn-type-filter" onchange="renderTransactions()">
+          <option value="">All Types</option>
+          <option value="Stock In">Stock In</option>
+          <option value="Stock Out">Stock Out</option>
+          <option value="Sale">Sale</option>
+          <option value="Return">Return</option>
+          <option value="Adjustment">Adjustment</option>
+          <option value="Transfer">Transfer</option>
+        </select>
+        <button class="btn btn-orange" onclick="openTxnModal()">+ Record Transaction</button>
+        <button class="btn btn-ghost" onclick="exportTxnCSV()">⬇ Export</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date & Time</th>
+            <th>SKU</th>
+            <th>Product</th>
+            <th>Type</th>
+            <th>Qty</th>
+            <th>Unit Price</th>
+            <th>Total</th>
+            <th>Reference</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="txn-table-body">
+          <tr><td colspan="9"><div class="empty-state"><div class="ei">🔄</div><p>No transactions recorded yet.</p></div></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ─── SUPPLIERS ─── -->
+  <section id="suppliers" class="section">
+    <div class="section-header">
+      <div class="section-title">Suppliers <small id="sup-count">0 suppliers</small></div>
+      <div class="toolbar">
+        <div class="search-box">
+          <span class="si">🔍</span>
+          <input type="text" id="sup-search" placeholder="Search suppliers…" oninput="renderSuppliers()">
+        </div>
+        <button class="btn btn-primary" onclick="openSupplierModal()">+ Add Supplier</button>
+      </div>
+    </div>
+    <div class="supplier-grid" id="supplier-grid">
+      <div class="empty-state" style="grid-column:1/-1"><div class="ei">🏭</div><p>No suppliers added yet.</p></div>
+    </div>
+  </section>
+
+  <!-- ─── REPORTS ─── -->
+  <section id="reports" class="section">
+    <div class="section-header">
+      <div class="section-title">Reports & Analytics</div>
+      <button class="btn btn-primary" onclick="printReport()">🖨️ Print Report</button>
+    </div>
+    <div class="stats-grid" id="report-stats"></div>
+    <div class="report-grid">
+      <div class="report-card">
+        <div class="report-card-title">📊 Top 10 Products by Value</div>
+        <div id="top-value-list"></div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-title">📉 Stock Movement (by Type)</div>
+        <div id="movement-summary"></div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-title">🗂️ Category Analysis</div>
+        <div id="cat-analysis"></div>
+      </div>
+      <div class="report-card">
+        <div class="report-card-title">🚦 Stock Health</div>
+        <div id="stock-health"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ─── ADD/EDIT ITEM MODAL ─── -->
+<div class="modal-overlay" id="item-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="item-modal-title">⚡ Add New Item</div>
+      <button class="modal-close" onclick="closeModal('item-modal')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>SKU / Item Code *</label>
+        <input type="text" id="f-sku" placeholder="e.g. SAM-TV-55-4K">
+      </div>
+      <div class="form-group">
+        <label>Product Name *</label>
+        <input type="text" id="f-name" placeholder="e.g. Samsung 55 inch TV">
+      </div>
+      <div class="form-group">
+        <label>Category *</label>
+        <select id="f-category">
+          <option value="">Select category…</option>
+          <option>Televisions</option>
+          <option>Phones & Tablets</option>
+          <option>Computers & Laptops</option>
+          <option>Audio & Sound</option>
+          <option>Cameras & Photography</option>
+          <option>Home Appliances</option>
+          <option>Gaming</option>
+          <option>Networking</option>
+          <option>Cables & Accessories</option>
+          <option>Power & Batteries</option>
+          <option>Smart Home</option>
+          <option>Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Brand</label>
+        <input type="text" id="f-brand" placeholder="e.g. Samsung, Sony, LG">
+      </div>
+      <div class="form-group">
+        <label>Model Number</label>
+        <input type="text" id="f-model" placeholder="e.g. UE55TU7100K">
+      </div>
+      <div class="form-group">
+        <label>Supplier</label>
+        <select id="f-supplier">
+          <option value="">Select supplier…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Quantity *</label>
+        <input type="number" id="f-qty" min="0" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>Reorder Level</label>
+        <input type="number" id="f-reorder" min="0" placeholder="5">
+      </div>
+      <div class="form-group">
+        <label>Cost Price (KSh) *</label>
+        <input type="number" id="f-cost" min="0" placeholder="0.00">
+      </div>
+      <div class="form-group">
+        <label>Selling Price (KSh) *</label>
+        <input type="number" id="f-price" min="0" placeholder="0.00">
+      </div>
+      <div class="form-group">
+        <label>Warranty (months)</label>
+        <input type="number" id="f-warranty" min="0" placeholder="12">
+      </div>
+      <div class="form-group">
+        <label>Location / Shelf</label>
+        <input type="text" id="f-location" placeholder="e.g. Shelf A-3">
+      </div>
+      <div class="form-group full">
+        <label>Description / Notes</label>
+        <textarea id="f-desc" placeholder="Product description, specifications, notes…"></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('item-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveItem()">💾 Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TRANSACTION MODAL ─── -->
+<div class="modal-overlay" id="txn-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🔄 Record Transaction</div>
+      <button class="modal-close" onclick="closeModal('txn-modal')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Product *</label>
+        <select id="t-product">
+          <option value="">Select product…</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Transaction Type *</label>
+        <select id="t-type">
+          <option value="Stock In">Stock In (Purchase)</option>
+          <option value="Stock Out">Stock Out (Issue)</option>
+          <option value="Sale">Sale</option>
+          <option value="Return">Return / Refund</option>
+          <option value="Adjustment">Adjustment</option>
+          <option value="Transfer">Transfer</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Quantity *</label>
+        <input type="number" id="t-qty" min="1" placeholder="0">
+      </div>
+      <div class="form-group">
+        <label>Unit Price (KSh)</label>
+        <input type="number" id="t-price" min="0" placeholder="Auto-filled">
+      </div>
+      <div class="form-group">
+        <label>Reference # / Invoice</label>
+        <input type="text" id="t-ref" placeholder="e.g. INV-2024-001">
+      </div>
+      <div class="form-group">
+        <label>Date</label>
+        <input type="datetime-local" id="t-date">
+      </div>
+      <div class="form-group full">
+        <label>Notes</label>
+        <textarea id="t-notes" placeholder="Additional notes…"></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('txn-modal')">Cancel</button>
+      <button class="btn btn-orange" onclick="saveTransaction()">✅ Record</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── SUPPLIER MODAL ─── -->
+<div class="modal-overlay" id="sup-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">🏭 Add Supplier</div>
+      <button class="modal-close" onclick="closeModal('sup-modal')">✕</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Company Name *</label>
+        <input type="text" id="s-name" placeholder="e.g. TechDistributors Ltd">
+      </div>
+      <div class="form-group">
+        <label>Contact Person</label>
+        <input type="text" id="s-contact" placeholder="Full name">
+      </div>
+      <div class="form-group">
+        <label>Phone</label>
+        <input type="tel" id="s-phone" placeholder="0700 000 000">
+      </div>
+      <div class="form-group">
+        <label>Email</label>
+        <input type="email" id="s-email" placeholder="info@example.com">
+      </div>
+      <div class="form-group">
+        <label>Products Supplied</label>
+        <input type="text" id="s-products" placeholder="e.g. TVs, Phones">
+      </div>
+      <div class="form-group">
+        <label>Payment Terms</label>
+        <select id="s-terms">
+          <option>Cash on Delivery</option>
+          <option>Net 7</option>
+          <option>Net 14</option>
+          <option>Net 30</option>
+          <option>Prepaid</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label>Address</label>
+        <textarea id="s-address" placeholder="Physical address…"></textarea>
+      </div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-ghost" onclick="closeModal('sup-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSupplier()">💾 Save Supplier</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── ALERT TOAST ─── -->
+<div class="alert" id="alert-toast" style="display:none">
+  <span id="alert-icon">✅</span>
+  <span id="alert-msg">Saved!</span>
+</div>
+
+<script>
+// ─── STATE ───
+let items = JSON.parse(localStorage.getItem('es_items') || '[]');
+let transactions = JSON.parse(localStorage.getItem('es_transactions') || '[]');
+let suppliers = JSON.parse(localStorage.getItem('es_suppliers') || '[]');
+let editingId = null;
+let sortCol = 'name', sortDir = 1;
+
+const CATS = {
+  'Televisions': '📺',
+  'Phones & Tablets': '📱',
+  'Computers & Laptops': '💻',
+  'Audio & Sound': '🎧',
+  'Cameras & Photography': '📷',
+  'Home Appliances': '🏠',
+  'Gaming': '🎮',
+  'Networking': '📡',
+  'Cables & Accessories': '🔌',
+  'Power & Batteries': '🔋',
+  'Smart Home': '🏡',
+  'Other': '📦'
+};
+
+// ─── TAB SWITCHING ───
+function switchTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(tab).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(b => {
+    if (b.textContent.toLowerCase().includes(tab.replace('reports','report'))) b.classList.add('active');
+  });
+  if (tab === 'dashboard') renderDashboard();
+  if (tab === 'inventory') renderInventory();
+  if (tab === 'transactions') renderTransactions();
+  if (tab === 'suppliers') renderSuppliers();
+  if (tab === 'reports') renderReports();
+}
+
+// ─── SAVE ───
+function save() {
+  localStorage.setItem('es_items', JSON.stringify(items));
+  localStorage.setItem('es_transactions', JSON.stringify(transactions));
+  localStorage.setItem('es_suppliers', JSON.stringify(suppliers));
+}
+
+// ─── MODAL ───
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); editingId = null; }
+
+function openAddModal() {
+  editingId = null;
+  document.getElementById('item-modal-title').textContent = '⚡ Add New Item';
+  ['sku','name','brand','model','qty','reorder','cost','price','warranty','location','desc'].forEach(f => {
+    const el = document.getElementById('f-'+f);
+    if (el) el.value = '';
+  });
+  document.getElementById('f-category').value = '';
+  updateSupplierDropdown('f-supplier');
+  openModal('item-modal');
+}
+
+function openEditModal(id) {
+  const item = items.find(i => i.id === id);
+  if (!item) return;
+  editingId = id;
+  document.getElementById('item-modal-title').textContent = '✏️ Edit Item';
+  document.getElementById('f-sku').value = item.sku || '';
+  document.getElementById('f-name').value = item.name || '';
+  document.getElementById('f-category').value = item.category || '';
+  document.getElementById('f-brand').value = item.brand || '';
+  document.getElementById('f-model').value = item.model || '';
+  document.getElementById('f-qty').value = item.qty || 0;
+  document.getElementById('f-reorder').value = item.reorder || 0;
+  document.getElementById('f-cost').value = item.cost || 0;
+  document.getElementById('f-price').value = item.price || 0;
+  document.getElementById('f-warranty').value = item.warranty || '';
+  document.getElementById('f-location').value = item.location || '';
+  document.getElementById('f-desc').value = item.desc || '';
+  updateSupplierDropdown('f-supplier', item.supplier);
+  openModal('item-modal');
+}
+
+function openTxnModal() {
+  ['qty','price','ref','notes'].forEach(f => document.getElementById('t-'+f).value = '');
+  document.getElementById('t-product').value = '';
+  document.getElementById('t-type').value = 'Stock In';
+  document.getElementById('t-date').value = new Date().toISOString().slice(0,16);
+  updateProductDropdown();
+  openModal('txn-modal');
+}
+
+function openSupplierModal() {
+  ['name','contact','phone','email','products','address'].forEach(f =>
+    document.getElementById('s-'+f).value = '');
+  document.getElementById('s-terms').value = 'Cash on Delivery';
+  openModal('sup-modal');
+}
+
+// ─── SAVE ITEM ───
+function saveItem() {
+  const sku = document.getElementById('f-sku').value.trim();
+  const name = document.getElementById('f-name').value.trim();
+  const category = document.getElementById('f-category').value;
+  const qty = parseInt(document.getElementById('f-qty').value) || 0;
+  const cost = parseFloat(document.getElementById('f-cost').value) || 0;
+  const price = parseFloat(document.getElementById('f-price').value) || 0;
+  if (!sku || !name || !category) return toast('❌ SKU, Name, and Category are required', true);
+
+  if (editingId) {
+    const idx = items.findIndex(i => i.id === editingId);
+    items[idx] = { ...items[idx], sku, name, category,
+      brand: document.getElementById('f-brand').value.trim(),
+      model: document.getElementById('f-model').value.trim(),
+      supplier: document.getElementById('f-supplier').value,
+      qty, reorder: parseInt(document.getElementById('f-reorder').value) || 0,
+      cost, price,
+      warranty: document.getElementById('f-warranty').value,
+      location: document.getElementById('f-location').value.trim(),
+      desc: document.getElementById('f-desc').value.trim(),
+      updated: new Date().toISOString()
+    };
+    toast('✅ Item updated');
+  } else {
+    if (items.find(i => i.sku === sku)) return toast('❌ SKU already exists!', true);
+    items.push({
+      id: Date.now().toString(),
+      sku, name, category,
+      brand: document.getElementById('f-brand').value.trim(),
+      model: document.getElementById('f-model').value.trim(),
+      supplier: document.getElementById('f-supplier').value,
+      qty, reorder: parseInt(document.getElementById('f-reorder').value) || 0,
+      cost, price,
+      warranty: document.getElementById('f-warranty').value,
+      location: document.getElementById('f-location').value.trim(),
+      desc: document.getElementById('f-desc').value.trim(),
+      created: new Date().toISOString(),
+      updated: new Date().toISOString()
+    });
+    toast('✅ Item added to inventory');
+  }
+  save();
+  closeModal('item-modal');
+  renderInventory();
+  updateCatFilter();
+}
+
+// ─── SAVE TRANSACTION ───
+function saveTransaction() {
+  const pid = document.getElementById('t-product').value;
+  const type = document.getElementById('t-type').value;
+  const qty = parseInt(document.getElementById('t-qty').value) || 0;
+  const price = parseFloat(document.getElementById('t-price').value) || 0;
+  if (!pid || !qty) return toast('❌ Product and quantity are required', true);
+
+  const item = items.find(i => i.id === pid);
+  if (!item) return;
+
+  // Update stock
+  if (['Stock In', 'Return'].includes(type)) item.qty += qty;
+  else if (['Stock Out', 'Sale', 'Transfer'].includes(type)) {
+    if (item.qty < qty) return toast('❌ Insufficient stock! Available: ' + item.qty, true);
+    item.qty -= qty;
+  }
+  // Adjustment: set directly
+  if (type === 'Adjustment') item.qty = qty;
+  item.updated = new Date().toISOString();
+
+  transactions.unshift({
+    id: Date.now().toString(),
+    productId: pid,
+    sku: item.sku,
+    productName: item.name,
+    type, qty, price,
+    total: qty * price,
+    ref: document.getElementById('t-ref').value.trim(),
+    date: document.getElementById('t-date').value || new Date().toISOString(),
+    notes: document.getElementById('t-notes').value.trim()
+  });
+
+  save();
+  closeModal('txn-modal');
+  toast('✅ Transaction recorded');
+  renderTransactions();
+  renderInventory();
+}
+
+// ─── SAVE SUPPLIER ───
+function saveSupplier() {
+  const name = document.getElementById('s-name').value.trim();
+  if (!name) return toast('❌ Company name is required', true);
+  suppliers.push({
+    id: Date.now().toString(),
+    name,
+    contact: document.getElementById('s-contact').value.trim(),
+    phone: document.getElementById('s-phone').value.trim(),
+    email: document.getElementById('s-email').value.trim(),
+    products: document.getElementById('s-products').value.trim(),
+    terms: document.getElementById('s-terms').value,
+    address: document.getElementById('s-address').value.trim(),
+    created: new Date().toISOString()
+  });
+  save();
+  closeModal('sup-modal');
+  toast('✅ Supplier added');
+  renderSuppliers();
+  updateSupplierDropdown('f-supplier');
+}
+
+// ─── DELETE ───
+function deleteItem(id) {
+  if (!confirm('Delete this item? This cannot be undone.')) return;
+  items = items.filter(i => i.id !== id);
+  save(); renderInventory(); updateCatFilter(); toast('🗑️ Item deleted');
+}
+function deleteSupplier(id) {
+  if (!confirm('Delete this supplier?')) return;
+  suppliers = suppliers.filter(s => s.id !== id);
+  save(); renderSuppliers(); toast('🗑️ Supplier deleted');
+}
+
+// ─── STOCK STATUS ───
+function stockStatus(item) {
+  if (item.qty <= 0) return { label: 'Out of Stock', cls: 'badge-red' };
+  if (item.qty <= (item.reorder || 5)) return { label: 'Low Stock', cls: 'badge-yellow' };
+  return { label: 'In Stock', cls: 'badge-green' };
+}
+
+// ─── RENDER DASHBOARD ───
+function renderDashboard() {
+  const total = items.length;
+  const value = items.reduce((s, i) => s + i.qty * i.cost, 0);
+  const low = items.filter(i => i.qty > 0 && i.qty <= (i.reorder || 5)).length;
+  const out = items.filter(i => i.qty <= 0).length;
+  const cats = new Set(items.map(i => i.category)).size;
+
+  document.getElementById('s-total').textContent = total;
+  document.getElementById('s-value').textContent = 'KSh ' + fmtNum(value);
+  document.getElementById('s-low').textContent = low;
+  document.getElementById('s-out').textContent = out;
+  document.getElementById('s-cats').textContent = cats;
+
+  // Low stock alerts
+  const lowItems = items.filter(i => i.qty <= (i.reorder || 5)).sort((a,b) => a.qty - b.qty);
+  const ll = document.getElementById('low-stock-list');
+  if (!lowItems.length) {
+    ll.innerHTML = '<div class="empty-state"><div class="ei">✅</div><p>All items well stocked</p></div>';
+  } else {
+    ll.innerHTML = lowItems.slice(0,8).map(i => {
+      const st = stockStatus(i);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-weight:600;font-size:.83rem">${i.name}</div>
+          <div class="sku">${i.sku}</div>
+        </div>
+        <div style="text-align:right">
+          <span class="badge ${st.cls}">${i.qty} units</span>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  // Cat breakdown
+  const catMap = {};
+  items.forEach(i => { catMap[i.category] = (catMap[i.category] || 0) + 1; });
+  const cb = document.getElementById('cat-breakdown');
+  if (!Object.keys(catMap).length) { cb.innerHTML = '<div class="empty-state"><div class="ei">🗂️</div><p>No categories yet</p></div>'; }
+  else {
+    const maxV = Math.max(...Object.values(catMap));
+    cb.innerHTML = Object.entries(catMap).sort((a,b) => b[1]-a[1]).map(([cat, cnt]) => `
+      <div class="progress-wrap">
+        <div class="progress-label">
+          <span>${CATS[cat] || '📦'} ${cat}</span><span style="color:var(--accent)">${cnt}</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${(cnt/maxV*100).toFixed(0)}%;background:var(--accent)"></div></div>
+      </div>`).join('');
+  }
+
+  // Recent txns
+  const rt = document.getElementById('recent-txns');
+  if (!transactions.length) { rt.innerHTML = '<div class="empty-state"><div class="ei">📋</div><p>No transactions yet</p></div>'; }
+  else {
+    rt.innerHTML = transactions.slice(0,6).map(t => {
+      const isIn = ['Stock In','Return'].includes(t.type);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+        <div>
+          <div style="font-weight:600;font-size:.83rem">${t.productName}</div>
+          <div style="font-size:.75rem;color:var(--muted)">${t.type} · ${fmtDate(t.date)}</div>
+        </div>
+        <div class="${isIn ? 'amount-in' : 'amount-out'}">${isIn?'+':'-'}${t.qty}</div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ─── RENDER INVENTORY ───
+function renderInventory() {
+  const search = (document.getElementById('inv-search').value || '').toLowerCase();
+  const catF = document.getElementById('inv-cat-filter').value;
+  const statusF = document.getElementById('inv-status-filter').value;
+
+  let filtered = items.filter(i => {
+    const matchSearch = !search || i.name.toLowerCase().includes(search) ||
+      i.sku.toLowerCase().includes(search) || (i.brand || '').toLowerCase().includes(search);
+    const matchCat = !catF || i.category === catF;
+    const st = stockStatus(i).label;
+    const matchStatus = !statusF ||
+      (statusF === 'in' && st === 'In Stock') ||
+      (statusF === 'low' && st === 'Low Stock') ||
+      (statusF === 'out' && st === 'Out of Stock');
+    return matchSearch && matchCat && matchStatus;
+  });
+
+  filtered.sort((a, b) => {
+    let av = a[sortCol], bv = b[sortCol];
+    if (typeof av === 'string') return av.localeCompare(bv) * sortDir;
+    return ((av||0) - (bv||0)) * sortDir;
+  });
+
+  document.getElementById('inv-count').textContent = filtered.length + ' items';
+  const tbody = document.getElementById('inv-table-body');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="10"><div class="empty-state"><div class="ei">📦</div><p>No items match your filter</p></div></td></tr>';
+    return;
+  }
+  tbody.innerHTML = filtered.map(i => {
+    const st = stockStatus(i);
+    const rowCls = i.qty <= 0 ? 'out-stock' : i.qty <= (i.reorder||5) ? 'low-stock' : '';
+    return `<tr class="${rowCls}">
+      <td class="sku">${i.sku}</td>
+      <td>
+        <div style="font-weight:600">${i.name}</div>
+        ${i.model ? `<div style="font-size:.73rem;color:var(--muted)">${i.model}</div>` : ''}
+      </td>
+      <td>${CATS[i.category]||'📦'} ${i.category}</td>
+      <td>${i.brand || '—'}</td>
+      <td class="mono" style="text-align:center">${i.qty}</td>
+      <td class="mono" style="text-align:center;color:var(--muted)">${i.reorder||'—'}</td>
+      <td class="mono">KSh ${fmtNum(i.cost)}</td>
+      <td class="mono">KSh ${fmtNum(i.price)}</td>
+      <td><span class="badge ${st.cls}">${st.label}</span></td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-ghost btn-sm" onclick="openEditModal('${i.id}')">✏️</button>
+          <button class="btn btn-orange btn-sm" onclick="quickTxn('${i.id}')">🔄</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteItem('${i.id}')">🗑️</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function sortTable(col) {
+  if (sortCol === col) sortDir *= -1;
+  else { sortCol = col; sortDir = 1; }
+  renderInventory();
+}
+
+function quickTxn(id) {
+  updateProductDropdown(id);
+  document.getElementById('t-date').value = new Date().toISOString().slice(0,16);
+  const item = items.find(i => i.id === id);
+  if (item) document.getElementById('t-price').value = item.price;
+  openModal('txn-modal');
+}
+
+// ─── RENDER TRANSACTIONS ───
+function renderTransactions() {
+  const search = (document.getElementById('txn-search').value || '').toLowerCase();
+  const typeF = document.getElementById('txn-type-filter').value;
+  let filtered = transactions.filter(t => {
+    const matchSearch = !search || t.productName.toLowerCase().includes(search) ||
+      t.sku.toLowerCase().includes(search) || (t.ref||'').toLowerCase().includes(search);
+    return matchSearch && (!typeF || t.type === typeF);
+  });
+  document.getElementById('txn-count').textContent = filtered.length + ' records';
+  const tbody = document.getElementById('txn-table-body');
+  if (!filtered.length) {
+    tbody.innerHTML = '<tr><td colspan="9"><div class="empty-state"><div class="ei">🔄</div><p>No transactions found</p></div></td></tr>';
+    return;
+  }
+  const typeBadge = { 'Stock In':'badge-green','Stock Out':'badge-red','Sale':'badge-blue','Return':'badge-yellow','Adjustment':'badge-orange','Transfer':'badge-orange' };
+  tbody.innerHTML = filtered.map(t => {
+    const isIn = ['Stock In','Return'].includes(t.type);
+    return `<tr>
+      <td style="white-space:nowrap;color:var(--muted);font-size:.8rem">${fmtDateTime(t.date)}</td>
+      <td class="sku">${t.sku}</td>
+      <td style="font-weight:600">${t.productName}</td>
+      <td><span class="badge ${typeBadge[t.type]||'badge-blue'}">${t.type}</span></td>
+      <td class="${isIn?'amount-in':'amount-out'}">${isIn?'+':'-'}${t.qty}</td>
+      <td class="mono">KSh ${fmtNum(t.price)}</td>
+      <td class="mono">KSh ${fmtNum(t.total)}</td>
+      <td style="color:var(--muted);font-size:.8rem">${t.ref||'—'}</td>
+      <td style="color:var(--muted);font-size:.8rem;max-width:150px;overflow:hidden;text-overflow:ellipsis">${t.notes||'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── RENDER SUPPLIERS ───
+function renderSuppliers() {
+  const search = (document.getElementById('sup-search').value || '').toLowerCase();
+  const filtered = suppliers.filter(s =>
+    !search || s.name.toLowerCase().includes(search) ||
+    (s.contact||'').toLowerCase().includes(search) ||
+    (s.products||'').toLowerCase().includes(search)
+  );
+  document.getElementById('sup-count').textContent = filtered.length + ' suppliers';
+  const grid = document.getElementById('supplier-grid');
+  if (!filtered.length) {
+    grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="ei">🏭</div><p>No suppliers found</p></div>';
+    return;
+  }
+  grid.innerHTML = filtered.map(s => `
+    <div class="supplier-card">
+      <div class="supplier-name">🏭 ${s.name}</div>
+      <div class="supplier-info">
+        ${s.contact ? `👤 ${s.contact}<br>` : ''}
+        ${s.phone ? `📞 ${s.phone}<br>` : ''}
+        ${s.email ? `✉️ ${s.email}<br>` : ''}
+        ${s.products ? `📦 ${s.products}<br>` : ''}
+        ${s.terms ? `💳 ${s.terms}` : ''}
+      </div>
+      ${s.address ? `<div style="font-size:.75rem;color:var(--muted);margin-top:8px">📍 ${s.address}</div>` : ''}
+      <div style="margin-top:14px">
+        <button class="btn btn-danger btn-sm" onclick="deleteSupplier('${s.id}')">🗑️ Remove</button>
+      </div>
+    </div>`).join('');
+}
+
+// ─── RENDER REPORTS ───
+function renderReports() {
+  const totalValue = items.reduce((s, i) => s + i.qty * i.cost, 0);
+  const retailValue = items.reduce((s, i) => s + i.qty * i.price, 0);
+  const potentialProfit = retailValue - totalValue;
+
+  document.getElementById('report-stats').innerHTML = `
+    <div class="stat-card blue"><div class="stat-label">Cost Value</div><div class="stat-value accent">KSh ${fmtNum(totalValue)}</div><div class="stat-sub">At purchase price</div><div class="stat-icon">💰</div></div>
+    <div class="stat-card green"><div class="stat-label">Retail Value</div><div class="stat-value green">KSh ${fmtNum(retailValue)}</div><div class="stat-sub">At selling price</div><div class="stat-icon">🏷️</div></div>
+    <div class="stat-card orange"><div class="stat-label">Potential Profit</div><div class="stat-value orange">KSh ${fmtNum(potentialProfit)}</div><div class="stat-sub">If all sold</div><div class="stat-icon">📈</div></div>
+    <div class="stat-card yellow"><div class="stat-label">Total Transactions</div><div class="stat-value yellow">${transactions.length}</div><div class="stat-sub">All time</div><div class="stat-icon">🔄</div></div>
+  `;
+
+  // Top value
+  const sorted = [...items].sort((a,b) => (b.qty*b.cost) - (a.qty*a.cost));
+  const maxV = sorted[0] ? sorted[0].qty * sorted[0].cost : 1;
+  document.getElementById('top-value-list').innerHTML = sorted.slice(0,10).map(i => `
+    <div class="progress-wrap">
+      <div class="progress-label">
+        <span style="font-size:.8rem">${i.name}</span>
+        <span style="color:var(--accent)">KSh ${fmtNum(i.qty*i.cost)}</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${((i.qty*i.cost)/maxV*100).toFixed(0)}%;background:var(--accent)"></div></div>
+    </div>`).join('') || '<p style="color:var(--muted);font-size:.83rem">No items</p>';
+
+  // Movement
+  const moveMap = {};
+  transactions.forEach(t => {
+    if (!moveMap[t.type]) moveMap[t.type] = { count:0, qty:0, total:0 };
+    moveMap[t.type].count++;
+    moveMap[t.type].qty += t.qty;
+    moveMap[t.type].total += t.total;
+  });
+  document.getElementById('movement-summary').innerHTML = Object.entries(moveMap).length ?
+    Object.entries(moveMap).map(([type, d]) => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+        <div><div style="font-weight:600;font-size:.83rem">${type}</div><div style="font-size:.73rem;color:var(--muted)">${d.count} transactions · ${d.qty} units</div></div>
+        <div class="mono" style="color:var(--accent)">KSh ${fmtNum(d.total)}</div>
+      </div>`).join('') :
+    '<div class="empty-state"><div class="ei">🔄</div><p>No transactions</p></div>';
+
+  // Cat analysis
+  const catMap = {};
+  items.forEach(i => {
+    if (!catMap[i.category]) catMap[i.category] = { count:0, value:0, qty:0 };
+    catMap[i.category].count++;
+    catMap[i.category].value += i.qty * i.cost;
+    catMap[i.category].qty += i.qty;
+  });
+  document.getElementById('cat-analysis').innerHTML = Object.entries(catMap).sort((a,b) => b[1].value-a[1].value).map(([cat, d]) => `
+    <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div>${CATS[cat]||'📦'} ${cat}<br><span style="font-size:.73rem;color:var(--muted)">${d.count} items · ${d.qty} units</span></div>
+      <div class="mono" style="color:var(--accent);font-size:.83rem">KSh ${fmtNum(d.value)}</div>
+    </div>`).join('') || '<div class="empty-state"><div class="ei">🗂️</div><p>No data</p></div>';
+
+  // Stock health
+  const inStock = items.filter(i => i.qty > (i.reorder||5)).length;
+  const lowStock = items.filter(i => i.qty > 0 && i.qty <= (i.reorder||5)).length;
+  const outStock = items.filter(i => i.qty <= 0).length;
+  const total = items.length || 1;
+  document.getElementById('stock-health').innerHTML = `
+    <div class="progress-wrap">
+      <div class="progress-label"><span>✅ In Stock</span><span>${inStock} (${(inStock/total*100).toFixed(0)}%)</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${inStock/total*100}%;background:var(--success)"></div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span>⚠️ Low Stock</span><span>${lowStock} (${(lowStock/total*100).toFixed(0)}%)</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${lowStock/total*100}%;background:var(--warning)"></div></div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-label"><span>🚫 Out of Stock</span><span>${outStock} (${(outStock/total*100).toFixed(0)}%)</span></div>
+      <div class="progress-bar"><div class="progress-fill" style="width:${outStock/total*100}%;background:var(--danger)"></div></div>
+    </div>`;
+}
+
+// ─── HELPERS ───
+function fmtNum(n) { return Number(n||0).toLocaleString('en-KE', { minimumFractionDigits:2, maximumFractionDigits:2 }); }
+function fmtDate(d) { return new Date(d).toLocaleDateString('en-KE', { day:'2-digit', month:'short', year:'numeric' }); }
+function fmtDateTime(d) { return new Date(d).toLocaleString('en-KE', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }); }
+
+function toast(msg, err) {
+  const el = document.getElementById('alert-toast');
+  document.getElementById('alert-msg').textContent = msg;
+  el.style.borderLeftColor = err ? 'var(--danger)' : 'var(--accent)';
+  el.style.display = 'flex';
+  setTimeout(() => el.style.display = 'none', 3000);
+}
+
+function updateCatFilter() {
+  const cats = [...new Set(items.map(i => i.category))].sort();
+  const sel = document.getElementById('inv-cat-filter');
+  const cur = sel.value;
+  sel.innerHTML = '<option value="">All Categories</option>' +
+    cats.map(c => `<option value="${c}">${CATS[c]||''} ${c}</option>`).join('');
+  if (cur) sel.value = cur;
+}
+
+function updateSupplierDropdown(id, selected) {
+  const sel = document.getElementById(id);
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Select supplier…</option>' +
+    suppliers.map(s => `<option value="${s.id}" ${selected===s.id?'selected':''}>${s.name}</option>`).join('');
+}
+
+function updateProductDropdown(selectedId) {
+  const sel = document.getElementById('t-product');
+  sel.innerHTML = '<option value="">Select product…</option>' +
+    items.map(i => `<option value="${i.id}" ${selectedId===i.id?'selected':''}>${i.sku} — ${i.name} (${i.qty} in stock)</option>`).join('');
+}
+
+function exportCSV() {
+  const hdr = ['SKU','Name','Category','Brand','Model','Qty','Reorder','Cost','Price','Location','Status'];
+  const rows = items.map(i => [i.sku,i.name,i.category,i.brand,i.model,i.qty,i.reorder,i.cost,i.price,i.location,stockStatus(i).label].map(v => `"${v||''}"`).join(','));
+  download('inventory.csv', [hdr.join(','), ...rows].join('\n'));
+}
+
+function exportTxnCSV() {
+  const hdr = ['Date','SKU','Product','Type','Qty','Unit Price','Total','Reference','Notes'];
+  const rows = transactions.map(t => [fmtDateTime(t.date),t.sku,t.productName,t.type,t.qty,t.price,t.total,t.ref,t.notes].map(v => `"${v||''}"`).join(','));
+  download('transactions.csv', [hdr.join(','), ...rows].join('\n'));
+}
+
+function download(name, content) {
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(content);
+  a.download = name; a.click();
+}
+
+function printReport() { window.print(); }
+
+// ─── INIT ───
+updateCatFilter();
+renderDashboard();
+
+// Seed sample data if empty
+if (!items.length) {
+  const seed = [
+    { id:'1', sku:'SAM-TV-55', name:'Samsung 55" 4K Smart TV', category:'Televisions', brand:'Samsung', model:'UA55TU7000K', qty:8, reorder:3, cost:45000, price:58000, warranty:'24', location:'A-1', desc:'UHD, HDR, WiFi', created:new Date().toISOString(), updated:new Date().toISOString() },
+    { id:'2', sku:'APPLE-IP15', name:'Apple iPhone 15 128GB', category:'Phones & Tablets', brand:'Apple', model:'A3090', qty:15, reorder:5, cost:85000, price:110000, warranty:'12', location:'B-2', desc:'Titanium, USB-C', created:new Date().toISOString(), updated:new Date().toISOString() },
+    { id:'3', sku:'HP-LAP-15', name:'HP Pavilion 15 Laptop', category:'Computers & Laptops', brand:'HP', model:'15-eg2003TX', qty:2, reorder:3, cost:52000, price:68000, warranty:'12', location:'C-1', desc:'Intel i5, 8GB RAM, 512GB SSD', created:new Date().toISOString(), updated:new Date().toISOString() },
+    { id:'4', sku:'SONY-WH1000', name:'Sony WH-1000XM5 Headphones', category:'Audio & Sound', brand:'Sony', model:'WH-1000XM5', qty:0, reorder:2, cost:18000, price:25000, warranty:'12', location:'D-3', desc:'ANC, 30hr battery', created:new Date().toISOString(), updated:new Date().toISOString() },
+    { id:'5', sku:'SAMSUNG-A54', name:'Samsung Galaxy A54 5G', category:'Phones & Tablets', brand:'Samsung', model:'SM-A546', qty:22, reorder:8, cost:28000, price:38000, warranty:'12', location:'B-1', desc:'6.4", 50MP, 5000mAh', created:new Date().toISOString(), updated:new Date().toISOString() },
+    { id:'6', sku:'LG-AC-12KW', name:'LG 12000 BTU Split AC', category:'Home Appliances', brand:'LG', model:'S12ET', qty:4, reorder:2, cost:62000, price:82000, warranty:'36', location:'E-1', desc:'Inverter, 5-star energy', created:new Date().toISOString(), updated:new Date().toISOString() },
+    { id:'7', sku:'TP-LINK-AX', name:'TP-Link Archer AX73 WiFi 6', category:'Networking', brand:'TP-Link', model:'AX73', qty:1, reorder:3, cost:7500, price:11000, warranty:'24', location:'F-2', desc:'AX5400, Dual Band', created:new Date().toISOString(), updated:new Date().toISOString() },
+    { id:'8', sku:'HDMI-2M-CB', name:'Premium HDMI Cable 2M', category:'Cables & Accessories', brand:'Belkin', model:'F2CD001b2M', qty:50, reorder:20, cost:400, price:800, warranty:'', location:'G-1', desc:'4K@60Hz, High Speed', created:new Date().toISOString(), updated:new Date().toISOString() },
+  ];
+  items.push(...seed);
+  save();
+  updateCatFilter();
+  renderDashboard();
+}
+</script>
+</body>
+</html>
